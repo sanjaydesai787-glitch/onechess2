@@ -1,0 +1,165 @@
+98: function normalizeThemes(entry: PuzzleBlogEntry) {
+118: type PuzzleBlogEntry = {
+132: function createPuzzleEntries(): PuzzleBlogEntry[] {
+133:   const base: PuzzleBlogEntry[] = [
+175:   // Generate many placeholder puzzles so user can browse (use fallback 'start' when fen is empty)
+193:       title: `Puzzle #${i}`,
+194:       subtitle: `Auto-generated practice puzzle ${i}`,
+198:       description: `Auto-generated placeholder puzzle ${i}. Replace with real FENs for unique positions.`,
+209: const puzzleBlogEntries: PuzzleBlogEntry[] = createPuzzleEntries();
+332:   const puzzleBoardWidth = useMemo(() => {
+344:   const puzzleLayoutColumns = viewportWidth < 1024 ? "1fr" : "minmax(440px, 760px) 1fr";
+363:   // Clear reveal timeout when puzzle changes or component unmounts
+365:     // whenever puzzle index changes, hide solution and clear any pending timeout
+377:   }, [currentPuzzleIndex]);
+380:     if (puzzleNextTimeoutRef.current) {
+381:       window.clearTimeout(puzzleNextTimeoutRef.current);
+382:       puzzleNextTimeoutRef.current = null;
+384:     if (puzzleReplayStartTimeoutRef.current) {
+385:       window.clearTimeout(puzzleReplayStartTimeoutRef.current);
+386:       puzzleReplayStartTimeoutRef.current = null;
+388:     if (puzzleReplayIntervalRef.current) {
+389:       window.clearInterval(puzzleReplayIntervalRef.current);
+390:       puzzleReplayIntervalRef.current = null;
+392:     if (!activePuzzle) {
+393:       setPuzzleFen("start");
+394:       setPuzzleLineStep(0);
+395:       setPuzzleSolved(false);
+396:       setPuzzleMistakes(0);
+397:       setPuzzleShowingLine(false);
+398:       setPuzzleMessage("No puzzles found for the current filters.");
+401:     setPuzzleFen(activePuzzle.fen || "start");
+402:     setPuzzleLineStep(0);
+403:     setPuzzleSolved(false);
+404:     setPuzzleMistakes(0);
+405:     setPuzzleShowingLine(false);
+406:     setPuzzleMessage("Make the best move to solve the puzzle.");
+407:   }, [activePuzzle]);
+411:       if (puzzleNextTimeoutRef.current) {
+412:         window.clearTimeout(puzzleNextTimeoutRef.current);
+413:         puzzleNextTimeoutRef.current = null;
+415:       if (puzzleReplayStartTimeoutRef.current) {
+416:         window.clearTimeout(puzzleReplayStartTimeoutRef.current);
+417:         puzzleReplayStartTimeoutRef.current = null;
+419:       if (puzzleReplayIntervalRef.current) {
+420:         window.clearInterval(puzzleReplayIntervalRef.current);
+421:         puzzleReplayIntervalRef.current = null;
+962:   function getExpectedPuzzleMoves(entry: PuzzleBlogEntry | null) {
+1021:   function loadNextFilteredPuzzle() {
+1022:     if (filteredPuzzles.length === 0) return;
+1023:     setPuzzleFilteredIndex((prev) => (prev + 1) % filteredPuzzles.length);
+1026:   function replayPuzzleSolution(entry: PuzzleBlogEntry, expectedMoves: string[]) {
+1028:     if (puzzleReplayStartTimeoutRef.current) {
+1029:       window.clearTimeout(puzzleReplayStartTimeoutRef.current);
+1030:       puzzleReplayStartTimeoutRef.current = null;
+1032:     if (puzzleReplayIntervalRef.current) {
+1033:       window.clearInterval(puzzleReplayIntervalRef.current);
+1034:       puzzleReplayIntervalRef.current = null;
+1038:     setPuzzleShowingLine(true);
+1039:     setPuzzleLineStep(0);
+1040:     setPuzzleFen(replayGame.fen());
+1041:     setPuzzleMessage("3 unsuccessful tries. Replaying full solution on board...");
+1044:     puzzleReplayStartTimeoutRef.current = window.setTimeout(() => {
+1045:       puzzleReplayStartTimeoutRef.current = null;
+1046:       puzzleReplayIntervalRef.current = window.setInterval(() => {
+1049:           if (puzzleReplayIntervalRef.current) {
+1050:             window.clearInterval(puzzleReplayIntervalRef.current);
+1051:             puzzleReplayIntervalRef.current = null;
+1053:           setPuzzleSolved(true);
+1054:           setPuzzleShowingLine(false);
+1055:           setPuzzleMessage("Full solution shown. Click Next Puzzle or Reset Puzzle to try again.");
+1064:           if (puzzleReplayIntervalRef.current) {
+1065:             window.clearInterval(puzzleReplayIntervalRef.current);
+1066:             puzzleReplayIntervalRef.current = null;
+1068:           setPuzzleSolved(true);
+1069:           setPuzzleShowingLine(false);
+1070:           setPuzzleMessage(`Could not replay solution move ${moveIndex + 1}.`);
+1075:         setPuzzleLineStep(moveIndex);
+1076:         setPuzzleFen(replayGame.fen());
+1077:         setPuzzleMessage(`Replaying solution: move ${moveIndex}/${expectedMoves.length}`);
+1082:   function registerPuzzleMistake(entry: PuzzleBlogEntry, expectedMoves: string[], reasonText: string) {
+1083:     const nextMistakes = puzzleMistakes + 1;
+1084:     setPuzzleMistakes(nextMistakes);
+1086:       replayPuzzleSolution(entry, expectedMoves);
+1089:     setPuzzleMessage(`${reasonText} (${3 - nextMistakes} attempt${3 - nextMistakes === 1 ? "" : "s"} left).`);
+1092:   function handlePuzzleMove(sourceSquare: string, targetSquare: string, piece: string) {
+1093:     if (!activePuzzle || puzzleSolved || puzzleShowingLine) {
+1097:     const expectedMoves = getExpectedPuzzleMoves(activePuzzle);
+1099:       setPuzzleMessage("This puzzle has no machine-checkable line yet.");
+1103:     const game = new Chess(puzzleFen);
+1110:       registerPuzzleMistake(activePuzzle, expectedMoves, "Illegal move");
+1115:     const expectedUci = expectedMoves[puzzleLineStep];
+1117:       registerPuzzleMistake(activePuzzle, expectedMoves, "Not the best move");
+1121:     setPuzzleFen(game.fen());
+1122:     const nextStep = puzzleLineStep + 1;
+1124:       setPuzzleLineStep(nextStep);
+1125:       setPuzzleSolved(true);
+1126:       setPuzzleShowingLine(false);
+1127:       setPuzzleMessage("Correct. Puzzle solved. Loading next puzzle...");
+1128:       if (puzzleNextTimeoutRef.current) {
+1129:         window.clearTimeout(puzzleNextTimeoutRef.current);
+1131:       puzzleNextTimeoutRef.current = window.setTimeout(() => {
+1132:         setPuzzleSolved(false);
+1133:         loadNextFilteredPuzzle();
+1136:       setPuzzleLineStep(nextStep);
+1137:       setPuzzleMessage("Great move. Continue the solution.");
+1142:   async function importPuzzlesFromUrls() {
+1143:     const raw = window.prompt("Enter comma-separated source URLs to import puzzles from (server will proxy):");
+1149:       const imported: PuzzleBlogEntry[] = [];
+1152:           if (/lichess_db_puzzle\.csv\.zst/i.test(u)) {
+1153:             const lichessResp = await fetch(`/api/lichess-puzzles?url=${encodeURIComponent(u)}&limit=300`);
+1155:             if (Array.isArray(lichessData?.puzzles)) {
+1156:               lichessData.puzzles.forEach((item: any) => {
+1159:                     title: item.title || item.id || "Lichess Puzzle",
+1185:                   title: item.title || item.id || "Imported Puzzle",
+1190:                   description: item.description || item.puzzle || "Imported from source",
+1219:         puzzleBlogEntries.push(...imported);
+1220:         setPuzzleMessage(`Imported ${imported.length} puzzles successfully.`);
+1221:         alert(`Imported ${imported.length} puzzles.`);
+1223:         alert("No puzzles detected in the provided sources.");
+2041:       const expectedMoves = getExpectedPuzzleMoves(activePuzzle);
+2047:                 <div style={{ color: "#86efac", fontSize: "0.8rem", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700 }}>Puzzle Blog</div>
+2048:                 <h2 style={{ margin: "6px 0 0", fontSize: "2rem", color: "#f8fafc" }}>Interactive Puzzle Trainer</h2>
+2053:                   onClick={importPuzzlesFromUrls}
+2056:                   {importing ? "Importing..." : "Import Puzzles"}
+2060:                   onClick={() => setShowPuzzlePage(false)}
+2072:                   value={puzzleThemeFilter}
+2073:                   onChange={(event) => setPuzzleThemeFilter(event.target.value)}
+2076:                   {puzzleThemes.map((theme) => (
+2084:                   value={puzzleRatingFilter}
+2085:                   onChange={(event) => setPuzzleRatingFilter(event.target.value)}
+2094:                 <div>Filtered puzzles</div>
+2095:                 <strong style={{ color: "#f8fafc", fontSize: "1.15rem" }}>{filteredPuzzles.length}</strong>
+2099:                 <strong style={{ color: "#f8fafc", fontSize: "1.15rem" }}>{filteredPuzzles.length ? puzzleFilteredIndex + 1 : 0}</strong>
+2103:             <div style={{ display: "grid", gridTemplateColumns: puzzleLayoutColumns, gap: "20px", alignItems: "start" }}>
+2106:                   boardWidth={puzzleBoardWidth}
+2107:                   position={puzzleFen}
+2108:                   onPieceDrop={handlePuzzleMove}
+2109:                   arePiecesDraggable={!puzzleSolved && !puzzleShowingLine && !!activePuzzle}
+2118:                 {activePuzzle ? (
+2120:                     <h3 style={{ margin: 0, color: "#f8fafc", fontSize: "1.45rem" }}>{activePuzzle.title}</h3>
+2121:                     <div style={{ color: "#94a3b8" }}>{activePuzzle.subtitle}</div>
+2124:                         Rating: {activePuzzle.rating ?? "N/A"}
+2126:                       {normalizeThemes(activePuzzle).map((theme) => (
+2132:                     <p style={{ margin: "6px 0", color: "#d1d5db", lineHeight: 1.6 }}>{activePuzzle.description}</p>
+2133:                     <div style={{ color: "#93c5fd", fontWeight: 600 }}>{activePuzzle.hint}</div>
+2134:                     <div style={{ color: puzzleSolved ? "#86efac" : "#fcd34d", fontWeight: 600 }}>{puzzleMessage}</div>
+2136:                       Mistakes: {puzzleMistakes}/3
+2139:                       Solution progress: {Math.min(puzzleLineStep, expectedMoves.length)}/{expectedMoves.length || 1}
+2144:                         onClick={() => loadNextFilteredPuzzle()}
+2147:                         Next Puzzle
+2152:                           if (!activePuzzle) return;
+2153:                           if (puzzleReplayStartTimeoutRef.current) {
+2154:                             window.clearTimeout(puzzleReplayStartTimeoutRef.current);
+2155:                             puzzleReplayStartTimeoutRef.current = null;
+2157:                           if (puzzleReplayIntervalRef.current) {
+2158:                             window.clearInterval(puzzleReplayIntervalRef.current);
+2159:                             puzzleReplayIntervalRef.current = null;
+2161:                           setPuzzleFen(activePuzzle.fen || "start");
+2162:                           setPuzzleLineStep(0);
+2163:                           setPuzzleMistakes(0);
+2164:                           setPuzzleSolved(false);
+2165:                           setPuzzleShowingLine(false);
+2166:                           setPuzzleMessage("Puzzle reset. Try again.");
+2170:                         Reset Puzzle
+2175:                   <div style={{ color: "#fca5a5" }}>No puzzle available. Try another theme or rating range.</div>

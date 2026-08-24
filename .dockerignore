@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log*
+yarn-error.log*
+dist
+.git
+.vscode
+*.local
+.env
+.env.local
+data
+*.db
+*.db-wal
+*.db-shm
+bin/*.exe
+__pycache__
+*.pyc
+temp_sf_request.json

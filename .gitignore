@@ -1,0 +1,16 @@
+data/
+*.db
+*.db-wal
+*.db-shm
+node_modules/
+dist/
+.vscode/
+.DS_Store
+*.log
+pending-verifications.json
+.env
+.env.local
+bin/*.exe
+__pycache__/
+*.pyc
+temp_sf_request.json
